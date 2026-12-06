@@ -19,14 +19,27 @@ HERE = Path(__file__).resolve().parent
 LINE = (HERE / "entry.txt").read_text(encoding="utf-8").strip()
 
 
+def validate_line(line: str) -> str:
+    """Gate the output line before writing it.
+
+    The make.fun gate accepts exactly one line of 1-280 UTF-8 chars,
+    so strip the line and fail loudly (ValueError, not a silent
+    write) if it is empty, over 280 chars, or spans multiple lines.
+    """
+    line = line.strip()
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry must be a single line")
+    if not 1 <= len(line) <= 280:
+        raise ValueError(f"entry length {len(line)} outside 1-280 chars")
+    return line
+
+
 def main() -> None:
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     out_path = Path(out_dir) / "entry.txt"
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    # Single line, 1-280 chars, no trailing newline: exactly what the gate wants.
-    assert "\n" not in LINE, "entry must be a single line"
-    assert 1 <= len(LINE) <= 280, f"entry length {len(LINE)} outside 1-280"
-    out_path.write_text(LINE, encoding="utf-8")
+    line = validate_line(LINE)
+    out_path.write_text(line, encoding="utf-8")
 
 
 if __name__ == "__main__":
